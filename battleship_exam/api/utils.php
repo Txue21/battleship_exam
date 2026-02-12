@@ -139,3 +139,70 @@ function getSanitizedState($state) {
     }
     return $clean;
 }
+
+/**
+ * Updates the global leaderboard stored in a JSON file.
+ * Uses flock() to ensure thread-safe file operations.
+ */
+function updateLeaderboard($winnerName) {
+    $filename = __DIR__ . '/leaderboard.json';
+    
+    // Open for reading and writing; create if it doesn't exist
+    $fp = fopen($filename, 'c+');
+    if (!$fp) return;
+
+    // Acquire an exclusive lock
+    if (flock($fp, LOCK_EX)) {
+        // Read current content
+        $content = stream_get_contents($fp);
+        $leaderboard = json_decode($content, true) ?: [];
+
+        // Search for existing entry or add a new one
+        $found = false;
+        foreach ($leaderboard as &$entry) {
+            if ($entry['name'] === $winnerName) {
+                $entry['wins']++;
+                $found = true;
+                break;
+            }
+        }
+
+        if (!$found) {
+            $leaderboard[] = ['name' => $winnerName, 'wins' => 1];
+        }
+
+        // Sort by wins in descending order
+        usort($leaderboard, function($a, $b) {
+            return $b['wins'] - $a['wins'];
+        });
+
+        // Clear the file and write the updated JSON
+        ftruncate($fp, 0);
+        rewind($fp);
+        fwrite($fp, json_encode($leaderboard, JSON_PRETTY_PRINT));
+        fflush($fp);
+        
+        // Release the lock
+        flock($fp, LOCK_UN);
+    }
+    fclose($fp);
+}
+
+/**
+ * Process a win condition and update the persistent leaderboard.
+ */
+function checkWin($targetKey) {
+    $allSunk = true;
+    foreach ($_SESSION['battleship']['players'][$targetKey]['ships'] as $s) {
+        if (!$s['sunk']) $allSunk = false;
+    }
+    
+    if ($allSunk) {
+        $_SESSION['battleship']['game_state'] = 'GAME_OVER';
+        $winner = ($targetKey === 'computer') ? 'human' : 'computer';
+        $_SESSION['battleship']['winner'] = $winner;
+        
+        // Record the win globally
+        updateLeaderboard($winner);
+    }
+}

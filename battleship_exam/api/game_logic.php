@@ -49,6 +49,18 @@ switch ($action) {
         }
         break;
 
+    case 'get_leaderboard':
+        $filename = __DIR__ . '/leaderboard.json';
+        $data = [];
+        if (file_exists($filename)) {
+            $data = json_decode(file_get_contents($filename), true) ?: [];
+        }
+        $response = [
+            'success' => true,
+            'leaderboard' => $data
+        ];
+        break;
+
     case 'reset':
         session_destroy();
         session_start();
