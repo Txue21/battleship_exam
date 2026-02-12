@@ -67,6 +67,34 @@ switch ($action) {
         $_SESSION['battleship'] = initializeGame();
         $response = ['success' => true];
         break;
+
+    case 'use_sonar':
+        $human = &$_SESSION['battleship']['players']['human'];
+        
+        // 1. Check if the player has sonar charges left
+        if ($human['sonar_count'] <= 0) {
+            $response['message'] = "No sonar pulses remaining!";
+        } 
+        // 2. Ensure it is the player's turn
+        else if ($_SESSION['battleship']['game_state'] !== 'PLAYER_TURN') {
+            $response['message'] = "You can only use sonar on your turn!";
+        } 
+        else {
+            $x = $input['x'];
+            $y = $input['y'];
+
+            // 3. Perform the scan and decrement the count
+            $scanData = performSonarScan($x, $y);
+            $human['sonar_count']--;
+
+            $response = [
+                'success' => true,
+                'sonar_results' => $scanData,
+                'remaining' => $human['sonar_count'],
+                'full_state' => getSanitizedState($_SESSION['battleship'])
+            ];
+        }
+        break;
 }
 
 echo json_encode($response);

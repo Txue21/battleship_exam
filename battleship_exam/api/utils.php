@@ -30,6 +30,23 @@ function initializeGame() {
         autoPlaceShip($state['players']['human']['grid'], $ship);
     }
 
+    $state = [
+        'game_state' => 'PLAYER_TURN',
+        'winner' => null,
+        'players' => [
+            'human' => [
+                'grid' => array_fill(0, 10, array_fill(0, 10, 'EMPTY')), 
+                'ships' => $ships,
+                'sonar_count' => 2 // Limit to 2 uses per game
+            ],
+            'computer' => [
+                'grid' => array_fill(0, 10, array_fill(0, 10, 'EMPTY')), 
+                'ships' => $ships, 
+                'target_queue' => []
+            ]
+        ]
+    ];
+
     return $state;
 }
 
@@ -205,4 +222,23 @@ function checkWin($targetKey) {
         // Record the win globally
         updateLeaderboard($winner);
     }
+}
+
+function performSonarScan($centerX, $centerY) {
+    $computerGrid = $_SESSION['battleship']['players']['computer']['grid'];
+    $scanResults = [];
+
+    // Loop through the 3x3 square centered at ($centerX, $centerY)
+    for ($y = $centerY - 1; $y <= $centerY + 1; $y++) {
+        for ($x = $centerX - 1; $x <= $centerX + 1; $x++) {
+            // Boundary checking: Ensure coordinates are within 0-9
+            if ($x >= 0 && $x < 10 && $y >= 0 && $y < 10) {
+                // Return the actual status (SHIP or EMPTY)
+                // We show 'SHIP' even if it hasn't been hit yet
+                $status = $computerGrid[$y][$x];
+                $scanResults[] = ['x' => $x, 'y' => $y, 'status' => $status];
+            }
+        }
+    }
+    return $scanResults;
 }
