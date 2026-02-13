@@ -1,10 +1,10 @@
 [
     {
-        "name": "computer",
-        "wins": 1
+        "name": "human",
+        "wins": 2
     },
     {
-        "name": "human",
+        "name": "computer",
         "wins": 1
     }
 ]
